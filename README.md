@@ -1,6 +1,6 @@
 # Rust Guidelines
 
-Bundle version 2.29.1.
+Bundle version 2.29.2.
 
 **A DeepSeek Harness bundle that makes the agent follow the Microsoft Pragmatic Rust Guidelines when it writes Rust. It is more than a reference page in the sidebar.**
 
@@ -9,10 +9,10 @@ Rust Guidelines turns the [Microsoft Pragmatic Rust Guidelines](https://microsof
 ## What it does
 
 - **Policy and lookup.** A prompt section explains the workflow, and the `rust_guidelines` tool lets the agent ask which rules decide a change (`gate`), read rules (`get`), search them (`search`), or list them (`checklist`, `list`). The guidance is active while the tool is available and the tool text is the source of truth.
-- **Gate before the default Rust changes.** By default, a new Rust source file or a Cargo manifest change made through Harness file-editing tools is refused until the current session has consulted the guidelines. The agent is told to gate the paths it is about to change, read the deciding rules, then retry. Existing-file edits are audited and reminded about but are not gated by default. `mode: warn` turns the gate into advice; `mode: off` silences it.
-- **Audit after a write.** A bounded text audit checks written Rust for mechanically recognizable violations. A finding from `blockingRules` (by default `M-WEASEL-WORDS` and `M-LATEST-EDITION`) is returned as an error naming the rule; findings from other rules are reminders. The audit runs after the write, so a reported file is already on disk and must be fixed. It is heuristic: it catches patterns it can prove, not every violation of the guidelines.
-- **Parse check.** With a Rust toolchain available, each written Rust file is checked with `rustfmt --check` (or `syntaxTool`). A file that does not parse is reported as a blocking `M-SYNTAX` error whatever the audit mode. Files above 64 KiB, patches above eight files, and parses above five seconds are skipped with a stated limit. If `rustfmt` is missing, this layer is skipped with a warning; the rest still works.
-- **Citation check.** If a turn changed Rust after consulting rules but cited none of them in the final answer, the plugin asks for one more step so the applied rule IDs are stated. This checks that a citation is present; it does not verify that every sentence follows the rules.
+- **Gate before the default Rust changes.** By default (`mode: gate`, `gateKinds: ["new","cargo"]`), a new Rust source file or a Cargo manifest change made through Harness file-editing tools is refused until the current session has consulted the guidelines. The agent is told to gate the paths it is about to change, read the deciding rules, then retry. Existing-file edits are audited and reminded about but are not gated by default. Each turn allows at most two gate denials; after that, further calls in the turn proceed without the gate's refusal. `mode: warn` gives one reminder per turn instead of denying; `mode: off` silences the gate.
+- **Audit after a write.** A bounded text audit checks written Rust for mechanically recognizable violations. With `audit: block` (default), a finding whose rule is in `blockingRules` (default `M-WEASEL-WORDS`, `M-LATEST-EDITION`) can come back as an error naming the rule, up to two blocking returns per turn; other findings, or findings after that limit, are returned as reminders. `M-LATEST-EDITION` can block a new manifest that chooses an older edition, but on an existing crate its old edition is advisory only. The audit runs after the write, so a reported file is already on disk and must be fixed. It is heuristic: it catches patterns it can prove, not every violation of the guidelines.
+- **Parse check.** When `syntax: check` is active and the parser is installed, the written Rust files are checked with `rustfmt --check` (or `syntaxTool`). A file that does not parse yields `M-SYNTAX`, which can block even with `audit: warn` or `off`, subject to the same two-block-per-turn limit. Only the first eight Rust files of a patch are parsed; the rest are reported as unverified. Files above 64 KiB are not parsed, and a check that exceeds five seconds is abandoned and logged for the operator. If `rustfmt` is missing, this layer is skipped and the policy text tells the agent it is not running; the rest still works.
+- **Citation check.** If a turn consulted rules through `gate` or `get` and changed Rust, but cited none of the consulted rule IDs in the final answer, the plugin asks for one more step so they are stated. This checks that a citation is present; it does not verify that every sentence follows the rules.
 - **Automatic reminders.** After a Rust edit, the next step receives a self-check chosen by what changed. `reminders` selects the short IDs-only list, the longer checklists, or nothing.
 
 The plugin makes no model calls of its own and needs no network access at runtime.
@@ -31,7 +31,7 @@ That page is for reading and reviewing. It does not edit code, and it is not the
 
 Install the release directly today, or from **dsh-market** once its catalog review accepts the listing:
 
-```powershell
+```text
 plugin_manager(action: install_bundle, target: "https://github.com/MichailLis/dsh-rust-guidelines/releases/latest/download/dsh-rust-guidelines.tgz")
 ```
 
@@ -46,20 +46,20 @@ The plugin row exposes a form on the Plugins page. Defaults:
 | `mode` | `gate` | `gate` refuses a gated change without a consultation; `warn` only reminds; `off` silences the gate. The audit is independent. |
 | `audit` | `block` | `block` refuses findings from `blockingRules`; `warn` only appends them; `off` disables the rule audit and leaves the parse check alone. |
 | `gateKinds` | `["new","cargo"]` | Change kinds the gate refuses: `new`, `edit`, `cargo`, `build`, `test`, `ci`. By default only new Rust modules and Cargo manifest changes are gated. |
-| `blockingRules` | `["M-WEASEL-WORDS","M-LATEST-EDITION"]` | Rule IDs that may refuse a write. Every other rule finding is advisory, except a parse failure, which is refused regardless. |
+| `blockingRules` | `["M-WEASEL-WORDS","M-LATEST-EDITION"]` | Rule IDs that may block a write. Other rule findings are advisory. A parse failure can block regardless of this list, until the per-turn limit is reached. |
 | `maxFindings` | `3` | How many violations one audit report names. |
 | `reminders` | `short` | `short` names deciding rule IDs only; `full` restates the longer checklists; `off` appends nothing. |
 | `citations` | `block` | `block` asks for a citation step; `warn` phrases it as a reminder; `off` disables the check. |
 | `syntax` | `check` | Parse each written Rust file and report a file that does not parse; `off` skips the check. |
 | `syntaxTool` | `rustfmt` | Parser used for the check; it must accept `--edition <id> --check <file>`. `rustc` is not a drop-in. |
 
-Malformed settings fall back to their defaults and log a warning instead of breaking activation. To use the plugin only as a reference, set `mode: off`, `audit: off`, `reminders: off`, `citations: off`, and `syntax: off`; the tool and panel stay served, while the agent is not constrained.
+Unknown enum values and non-list `gateKinds` or `blockingRules` fall back to defaults with a warning; an empty `gateKinds` also falls back. Unknown `gateKinds` entries are dropped with a warning, while unknown `blockingRules` entries are kept but can never refuse. A `maxFindings` value outside 1–10 falls back to the default or clamps to 10. To keep the reference and tool with the automatic checks silent, set `mode: off`, `audit: off`, `reminders: off`, `citations: off`, and `syntax: off`. The agent policy and `rust_guidelines` tool remain active and still ask the agent to follow the rules and cite them, but the gate, audit, parse check, citation check, and reminders no longer constrain or check the work.
 
 ## Scope, privacy, and limits
 
 - The gate, audit, parse check, and citation check work on calls made through Harness file-editing tools (`write`, `edit`, `apply_patch`, and `str_replace_editor`). A shell command or another program that rewrites a `.rs` file is outside these layers.
-- The rule audit is deliberately narrow. Only the two default blocking rules may refuse; other findings are advice. Enabling a rule that allows legitimate code will refuse that code, and the row logs a warning.
-- The citation check asks the model to cite consulted rule IDs; it does not verify prose against the guidelines. The parse check needs `rustfmt`, and a missing toolchain turns it off rather than guessing.
+- The rule audit is deliberately narrow. With the defaults, only `M-WEASEL-WORDS` can block ordinary writes, and `M-LATEST-EDITION` can block only a new manifest with an older edition; on an existing crate the old edition is advisory. Adding another audited rule to `blockingRules` lets it refuse too, including code the guideline permits in some cases, and the row logs a warning. After two blocking returns in a turn, later findings are still reported as reminders.
+- The citation check asks the model to cite consulted rule IDs; it does not verify prose against the guidelines. The syntax check needs `rustfmt`; when it is missing, that layer is skipped rather than guessing.
 - The rules, rendered data, and images are bundled. The plugin adds no external network calls and no model calls; the syntax check runs the configured local parser on the written file. The reference's checklist state stays in the browser profile.
 
 ## Data source and licensing

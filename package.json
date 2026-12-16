@@ -1,6 +1,6 @@
 {
   "name": "dsh-rust-guidelines",
-  "version": "2.29.1",
+  "version": "2.29.2",
   "description": "Turns the Microsoft Pragmatic Rust Guidelines into agent behavior for DeepSeek Harness: gates and audits Rust writes, checks syntax with rustfmt, prompts for rule citations, and adds a sidebar reference with the 90 rules.",
   "license": "MIT",
   "author": "MichailLis",

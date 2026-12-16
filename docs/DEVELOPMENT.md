@@ -2,7 +2,7 @@
 
 > Detailed design, measurements, and verification history for maintainers. For the user-facing overview and installation instructions, see the [README](../README.md).
 
-Bundle version 2.29.1.
+Bundle version 2.29.2.
 
 **Rust Guidelines changes how the DeepSeek Harness agent works with Rust. It is not only a reference book in the sidebar.**
 The plugin makes the [Microsoft Pragmatic Rust Guidelines](https://microsoft.github.io/rust-guidelines/guidelines/index.html) part of the agent's Rust work and enforces the mechanically checkable parts. It also gives you a sidebar panel to browse the 90 rules.
