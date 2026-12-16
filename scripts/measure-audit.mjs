@@ -2,7 +2,7 @@
 /**
  * Measure the audit against real crate sources on this machine.
  *
- * Every quality number in the README comes from here, so it can be reproduced
+ * Every quality number in docs/DEVELOPMENT.md comes from here, so it can be reproduced
  * instead of trusted. Two details decide whether the result is honest:
  *
  * - Each file is audited under its own agent id. The two-refusals-per-turn fuse

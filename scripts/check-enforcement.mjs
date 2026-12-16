@@ -1323,8 +1323,8 @@ const writeRust = (agent, path, content = 'pub fn a() {}\n') =>
     const shapeBlock = self.slice(self.indexOf('const shapes = ['), self.indexOf('];', self.indexOf('const shapes = [')));
     const payloadBlock = /for \(const payload of \[([^\]]+)\]\)/.exec(self)?.[1] ?? '';
     const total = (shapeBlock.match(/^ {4}\['/gm) ?? []).length + (payloadBlock.match(/,/g) ?? []).length + (payloadBlock.trim() === '' ? 0 : 1);
-    const stated = /(\d+) malformed inputs/.exec(readSelf(new URL('../README.md', import.meta.url), 'utf8'));
-    check('the README counts the malformed inputs it has', stated?.[1] ?? 'no claim', String(total));
+    const stated = /(\d+) malformed inputs/.exec(readSelf(new URL('../docs/DEVELOPMENT.md', import.meta.url), 'utf8'));
+    check('the developer notes count the malformed inputs they describe', stated?.[1] ?? 'no claim', String(total));
   }
 
   // A malformed value must be described as malformed, not dressed up as a name the
@@ -1469,17 +1469,17 @@ const writeRust = (agent, path, content = 'pub fn a() {}\n') =>
 
   // The README states that count; nothing said whether it still held, and a number in
   // prose outlives the dictionary it describes.
-  const readmeForKeys = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-  const statedKeys = /English and Russian list the same (\d+) keys/.exec(readmeForKeys);
-  check('the README states the real locale key count', statedKeys?.[1] ?? 'no claim', String(en.length));
+  const notesForKeys = readFileSync(new URL('../docs/DEVELOPMENT.md', import.meta.url), 'utf8');
+  const statedKeys = /English and Russian list the same (\d+) keys/.exec(notesForKeys);
+  check('the developer notes state the real locale key count', statedKeys?.[1] ?? 'no claim', String(en.length));
 
   // The mutation count in the README drifts the moment a breakage is added, and the
   // README is where a reader learns how much the suite is worth.
   {
     const mutator = readFileSync(new URL('./mutate-check.mjs', import.meta.url), 'utf8');
     const breakages = (mutator.match(/^ {2}\['/gm) ?? []).length;
-    const statedBreakages = /(\d+) deliberate breakages/.exec(readFileSync(new URL('../README.md', import.meta.url), 'utf8'));
-    check('the README states the real number of breakages', statedBreakages?.[1] ?? 'no claim', String(breakages));
+    const statedBreakages = /(\d+) deliberate breakages/.exec(readFileSync(new URL('../docs/DEVELOPMENT.md', import.meta.url), 'utf8'));
+    check('the developer notes state the real number of breakages', statedBreakages?.[1] ?? 'no claim', String(breakages));
   }
 
   const hostRoute = (host.match(/const ROUTE_PREFIX = '([^']+)'/) ?? [])[1];
@@ -2184,8 +2184,9 @@ const writeRust = (agent, path, content = 'pub fn a() {}\n') =>
   // it can be reproduced, so the command it names has to exist and run.
   const { readFileSync, existsSync, readdirSync } = await import('node:fs');
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-  const command = (readme.match(/`node (scripts\/[\w.-]+\.mjs)`/) ?? [])[1];
-  check('the README names a reproducible measurement', typeof command === 'string', true);
+  const notes = readFileSync(new URL('../docs/DEVELOPMENT.md', import.meta.url), 'utf8');
+  const command = (notes.match(/`node (scripts\/[\w.-]+\.mjs)`/) ?? [])[1];
+  check('the developer notes name a reproducible measurement', typeof command === 'string', true);
   check('the named measurement script exists', command !== undefined && existsSync(new URL(`../${command}`, import.meta.url)), true);
 
   // A refusal reports its findings in `feedback`; the measurement read only
@@ -2303,8 +2304,8 @@ const writeRust = (agent, path, content = 'pub fn a() {}\n') =>
     ['leaves the tool and panel served but the agent unconstrained', 'only true with `syntax: off` too'],
     ['only reminds on edits of existing code', 'reminders are a separate switch'],
   ];
-  const stillClaimed = retracted.filter(([phrase]) => readme.includes(phrase)).map(([phrase, why]) => `"${phrase}": ${why}`);
-  check('the README keeps no retracted claim', stillClaimed.join('; '), '');
+  const stillClaimed = retracted.filter(([phrase]) => readme.includes(phrase) || notes.includes(phrase)).map(([phrase, why]) => `"${phrase}": ${why}`);
+  check('the public README and developer notes keep no retracted claim', stillClaimed.join('; '), '');
 
   // Config table rows must be unique, or a field silently appears twice.
   const tableRows = [...readme.matchAll(/^\| `(\w+)` \|/gm)].map((match) => match[1]);
@@ -2545,12 +2546,12 @@ const writeRust = (agent, path, content = 'pub fn a() {}\n') =>
   // be recomputed here without running the corpus, but it can be checked against
   // itself and against the corpus size the README names.
   {
-    const rows = [...readme.matchAll(/^\| (refused|advisory only|nothing to say) \| (\d+) \| ([\d.]+)% \|$/gm)];
-    check('the README has the three measurement rows', rows.length, 3);
+    const rows = [...notes.matchAll(/^\| (refused|advisory only|nothing to say) \| (\d+) \| ([\d.]+)% \|$/gm)];
+    check('the developer notes have the three measurement rows', rows.length, 3);
     if (rows.length === 3) {
       const files = rows.reduce((sum, row) => sum + Number(row[2]), 0);
       const shares = rows.reduce((sum, row) => sum + Number(row[3]), 0);
-      const corpus = /refuses 6 of (\d+)/.exec(readme)?.[1];
+      const corpus = /refuses 6 of (\d+)/.exec(notes)?.[1];
       check('the measurement rows sum to the corpus', String(files), corpus ?? '1492');
       check('the measurement shares sum to 100', Math.abs(shares - 100) < 0.02, true);
     }
@@ -4601,12 +4602,13 @@ process.stdout.write(JSON.stringify({ names, slots: [...slots] }));
   // and drifted before, so the file is read and held to the product rather than trusted.
   const { readFileSync: readDoc } = await import('node:fs');
   const readme = readDoc(new URL('../README.md', import.meta.url), 'utf8');
+  const notes = readDoc(new URL('../docs/DEVELOPMENT.md', import.meta.url), 'utf8');
   const shippedData = JSON.parse(readDoc(new URL('../data/guidelines.json', import.meta.url), 'utf8'));
   const manifest = JSON.parse(readDoc(new URL('../package.json', import.meta.url), 'utf8'));
 
   const ruleCount = shippedData.rules.length;
   check('readme names the shipped rule count', readme.includes(`the ${ruleCount} rules`), true);
-  check('readme states the rule total in the data section', readme.includes(`${ruleCount} rules with HTML`), true);
+  check('developer notes state the rule total in the data section', notes.includes(`${ruleCount} rules with HTML`), true);
 
   // The book version is read from the source README by the builder; the doc quotes it.
   const sourceReadme = readDoc(new URL('../source/guidelines/README.md', import.meta.url), 'utf8');
@@ -4617,10 +4619,11 @@ process.stdout.write(JSON.stringify({ names, slots: [...slots] }));
   // The check count is the one number this file cannot verify about itself, so it is
   // compared with what the README says the suite contains and left to the runner.
   const statedChecks = /(\d+) checks/.exec(readme);
-  check('readme states a check count', statedChecks ? Number(statedChecks[1]) > 100 : false, true);
+  const statedChecksInNotes = /(\d+) checks/.exec(notes);
+  check('developer notes state a check count', statedChecksInNotes ? Number(statedChecksInNotes[1]) > 100 : false, true);
 
-  const statedMutations = /(\d+) deliberate breakages/.exec(readme);
-  check('readme states a mutation count', statedMutations ? Number(statedMutations[1]) > 10 : false, true);
+  const statedMutations = /(\d+) deliberate breakages/.exec(notes);
+  check('developer notes state a mutation count', statedMutations ? Number(statedMutations[1]) > 10 : false, true);
 
   check('readme states a package version the manifest agrees with', readme.includes(`\`${manifest.version}\``) || readme.includes(manifest.version), true);
 }
