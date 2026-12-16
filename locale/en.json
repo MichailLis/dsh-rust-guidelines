@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Rust Guidelines for agents",
+    "description": "Turns the Microsoft Pragmatic Rust Guidelines into agent behavior: the agent consults the rules before Rust work, gated writes are refused until it does, an audit catches enforceable violations, rustfmt rejects unparseable files, and turns that changed Rust are asked to cite the rules. The sidebar reference for browsing the 90 rules is a companion, not the whole plugin."
+  }
+}

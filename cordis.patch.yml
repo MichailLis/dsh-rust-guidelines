@@ -1,0 +1,3 @@
+- insert:
+    - id: rust-guidelines
+      name: 'dsh-rust-guidelines'

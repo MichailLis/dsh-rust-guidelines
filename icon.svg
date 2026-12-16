@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Rust Guidelines">
+  <rect x="6" y="6" width="52" height="52" rx="12" fill="#b7410e"/>
+  <rect x="17" y="13" width="30" height="38" rx="5" fill="none" stroke="#fdf6ec" stroke-width="3"/>
+  <path d="M23 24l3.5 3.5L33 21" fill="none" stroke="#fdf6ec" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M23 35l3.5 3.5L33 32" fill="none" stroke="#fdf6ec" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M37 24h5M37 35h5" stroke="#fdf6ec" stroke-width="3" stroke-linecap="round"/>
+</svg>
